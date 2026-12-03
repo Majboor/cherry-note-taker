@@ -606,7 +606,7 @@ let htmlTemplate = #"""
     return '<div class="ficon">'+screenIcon(c)+'</div>';
   }
   function delScreen(id,ev){ ev.stopPropagation();
-    if(!confirm('Remove this capture from Cherry? The file itself stays on disk.')) return;
+    if(!confirm('Remove this capture from LogicPacks? The file itself stays on disk.')) return;
     send('screen-delete',{id:id}); SCREENS=SCREENS.filter(function(s){return s.id!==id;}); renderScreenList(); }
   function screenAct(ev,id,action,msg){ ev.stopPropagation(); send(action,{id:id});
     const c=SCREENS.find(function(s){return s.id===id;});
@@ -755,7 +755,7 @@ let htmlTemplate = #"""
     else if(view==='home'){
       bar().innerHTML='<button class="nav l" title="Clipboard" onclick="showClips()">📋 Clipboard</button>'
         +'<button class="nav l" title="Screen captures" onclick="showScreens()">🖼 Screen</button>'
-        +'<div class="mid">🍒 Cherry</div><span class="spring"></span>'
+        +'<div class="mid">LogicPacks</div><span class="spring"></span>'
         +'<button class="plus" title="Open full app (or double-click the bar)" onclick="send(\'open-app\')" style="font-size:15px;margin-right:2px">⤢</button>'
         +'<button class="plus" title="New note" onclick="addNote()">+</button>';
       appEl().className='';

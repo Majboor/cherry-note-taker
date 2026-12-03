@@ -1,7 +1,10 @@
-# Installing Cherry (instructions for AI agents)
+# Installing LogicPacks for Mac (instructions for AI agents)
 
-Cherry is a free, open-source (MIT) macOS menu-bar notes app with a clipboard history.
+LogicPacks for Mac (formerly Cherry Note Taker) is a free, open-source (MIT) macOS menu-bar app.
+It shows the user's LogicPacks spaces, packs, invites and keys through the `lp` command line tool,
+and keeps Cherry's Markdown notes and clipboard history.
 Source: https://github.com/Majboor/cherry-note-taker · Site: https://cherry.waleeds.world
+To set up LogicPacks as a whole (lp, keyd, this app), follow https://logicpacks.io/setup.md instead.
 
 ## Requirements
 - macOS 14 (Sonoma) or newer, Apple silicon or Intel. Check with `sw_vers -productVersion`.
@@ -10,10 +13,10 @@ Source: https://github.com/Majboor/cherry-note-taker · Site: https://cherry.wal
 ## Install (pick one)
 1. If `brew` is on the PATH:
    ```bash
-   brew install --cask majboor/tap/cherry
+   brew install --cask majboor/tap/logicpacks
    ```
-2. Otherwise run the install script. It verifies the download's SHA-256 and Apple's
-   notarization before installing, and installs nothing if either check fails:
+2. Otherwise run the install script. It verifies the download's SHA-256, the signature and Apple's
+   Gatekeeper verdict before installing, and installs nothing if a check fails:
    ```bash
    curl -fsSL https://cherry.waleeds.world/install.sh | bash
    ```
@@ -21,17 +24,21 @@ Do not use `sudo`. Do not disable Gatekeeper or remove quarantine attributes.
 
 ## Check it worked
 ```bash
-pgrep -x Cherry && echo running
+pgrep -f LogicPacks.app/Contents/MacOS/LogicPacks && echo running
 ```
-If it is not running: `open -a Cherry`.
+If it is not running: `open -b io.logicpacks.app`.
 
 ## Tell the user
-- Cherry lives in the menu bar (a note icon). Global shortcut: Control-Option-Command-C.
-- Notes folder: `~/Documents/Cherry` on a new install. Read the actual value with
-  `defaults read com.hico.nasnotes notesDir` (if unset, it is `~/Documents/Cherry`).
+- LogicPacks lives in the menu bar. Control-Option-Command-C: quick notes. Control-Option-Command-N: the
+  window with My spaces, Shared with me, Public, Invites, Keys and Notes.
+- The app needs `lp`: `~/.logicpacks/bin/lp` (install: `curl -fsSL https://logicpacks.io/lp.sh | sh`).
+  On macOS `/usr/bin/lp` is the printer command, not LogicPacks.
+- Notes folder: read it with `defaults read io.logicpacks.app notesDir`; if unset it is `~/.rpidrive/notes`
+  when that exists, else `~/Documents/Cherry` when that exists, else `~/Documents/LogicPacks/notes`.
+- Coming from Cherry: settings are copied on first launch, a running Cherry is quit, Cherry.app stays.
 
 ## Adding notes for the user
-A note is a Markdown file in the notes folder. Cherry picks up new files on its own.
+A note is a Markdown file in the notes folder. The app picks up new files on its own.
 ```markdown
 ---
 category: General
@@ -47,8 +54,8 @@ Body in Markdown.
 
 ## Uninstall
 ```bash
-brew uninstall --cask cherry   # if installed with Homebrew
+brew uninstall --cask logicpacks   # if installed with Homebrew
 # or
-pkill -x Cherry; rm -rf /Applications/Cherry.app ~/Applications/Cherry.app
+osascript -e 'tell application id "io.logicpacks.app" to quit'; rm -rf /Applications/LogicPacks.app ~/Applications/LogicPacks.app
 ```
-The notes folder is left in place.
+The notes folder and lp (`~/.logicpacks`) are left in place.

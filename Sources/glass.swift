@@ -463,6 +463,12 @@ final class GlassWindowController: NSObject, NSWindowDelegate {
         if window == nil { build() }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        let lp = LPStore.shared
+        if lp.lastRefresh == nil || Date().timeIntervalSince(lp.lastRefresh!) > 20 { lp.refresh() }
+    }
+    func show(section: LPSection) {
+        LPStore.shared.section = section
+        show()
     }
 
     func hide() {
@@ -470,10 +476,10 @@ final class GlassWindowController: NSObject, NSWindowDelegate {
     }
 
     private func build() {
-        let root = NotesRootView().environmentObject(store)
+        let root = AppRootView().environmentObject(store).environmentObject(LPStore.shared)
         let host = NSHostingView(rootView: root)
         let w = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1200, height: 820),
+            contentRect: NSRect(x: 0, y: 0, width: 1480, height: 900),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         w.isOpaque = false
@@ -484,7 +490,7 @@ final class GlassWindowController: NSObject, NSWindowDelegate {
         // Must stay false: window-background dragging would otherwise hijack the
         // note drag-and-drop gesture. The window is still movable by its top strip.
         w.isMovableByWindowBackground = false
-        w.minSize = NSSize(width: 940, height: 620)
+        w.minSize = NSSize(width: 1180, height: 680)
         w.isReleasedWhenClosed = false
         // Ride along on whatever Space is active (incl. over another app's
         // full-screen window) instead of spawning its own Space. Also stops the
@@ -493,7 +499,7 @@ final class GlassWindowController: NSObject, NSWindowDelegate {
         w.contentView = host
         w.delegate = self
         w.center()
-        w.setFrameAutosaveName("CherryGlassWindow")
+        w.setFrameAutosaveName("LogicPacksWindow")
         window = w
     }
 
@@ -531,6 +537,7 @@ struct NotesRootView: View {
 
 struct Sidebar: View {
     @EnvironmentObject var store: NotesStore
+    var embedded = false              // inside the LogicPacks window (the rail owns the traffic lights)
     @State private var showNewCat = false
     @State private var newCatName = ""
 
@@ -538,8 +545,8 @@ struct Sidebar: View {
         VStack(spacing: 12) {
             // header: brand · folder/list toggle · new note
             HStack(spacing: 10) {
-                Text("🍒").font(.system(size: 16))
-                Text("Cherry").font(.system(size: 17, weight: .bold, design: .rounded))
+                if !embedded { Text("🍒").font(.system(size: 16)) }
+                Text(embedded ? "Notes" : "Cherry").font(.system(size: 17, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                 Spacer()
                 Button { store.calendarView.toggle(); store.folderView = false } label: {
@@ -562,7 +569,8 @@ struct Sidebar: View {
                         .lg(Circle(), tint: .white.opacity(0.14), interactive: true)
                 }.buttonStyle(.plain).help("New note (⌘N)")
             }
-            .padding(.leading, 62)                // clear the traffic lights
+            .padding(.leading, embedded ? 2 : 62)   // clear the traffic lights
+            .padding(.top, embedded ? 26 : 0)
 
             // search
             HStack(spacing: 7) {
@@ -1273,7 +1281,7 @@ struct MarkdownView: View {
         return out
     }
 
-    enum Block { case h1(String), h2(String), h3(String), p(String), bullet([String])
+    enum Block { case h1(String), h2(String), h3(String), p(String), bullet([String]), ordered([String])
                  case code(String), image(String, String), quote(String), rule
                  case table([[String]], Int) }   // rows, header-row count
 
@@ -1333,17 +1341,28 @@ struct MarkdownView: View {
                 }
                 out.append(.bullet(buf)); continue
             }
+            if orderedItem(t) != nil {
+                var buf: [String] = []
+                while i < lines.count, let item = orderedItem(lines[i].trimmingCharacters(in: .whitespaces)) { buf.append(item); i += 1 }
+                out.append(.ordered(buf)); continue
+            }
             // paragraph: gather consecutive plain lines
             var buf: [String] = []
             while i < lines.count {
                 let lt = lines[i].trimmingCharacters(in: .whitespaces)
                 if lt.isEmpty || lt.hasPrefix("#") || lt.hasPrefix("- ") || lt.hasPrefix("* ")
-                    || lt.hasPrefix("> ") || lt.hasPrefix("```") || lt == "---" { break }
+                    || lt.hasPrefix("> ") || lt.hasPrefix("```") || lt == "---" || orderedItem(lt) != nil { break }
                 buf.append(lt); i += 1
             }
             out.append(.p(buf.joined(separator: " ")))
         }
         return out
+    }
+
+    // "1. text" / "2) text" → "text"
+    private func orderedItem(_ t: String) -> String? {
+        guard let r = t.range(of: "^[0-9]{1,3}[.)] ", options: .regularExpression) else { return nil }
+        return String(t[r.upperBound...])
     }
 
     private func parseImage(_ s: String) -> (String, String)? {
@@ -1374,6 +1393,15 @@ struct MarkdownView: View {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, it in
                     HStack(alignment: .top, spacing: 8) {
                         Text("•").foregroundStyle(.white.opacity(0.55))
+                        Text(inline(it)).font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.85))
+                    }
+                }
+            }
+        case .ordered(let items):
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(Array(items.enumerated()), id: \.offset) { n, it in
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("\(n + 1).").foregroundStyle(.white.opacity(0.55)).monospacedDigit()
                         Text(inline(it)).font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.85))
                     }
                 }

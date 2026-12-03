@@ -3,6 +3,31 @@
 All notable changes to this project are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.0.0] - 2026-12-04
+Cherry is now **LogicPacks for Mac**. Same repo, MIT, new name and bundle id (`io.logicpacks.app`).
+### Added
+- LogicPacks window (Control-Option-Command-N) with a sidebar: My spaces, Shared with me, Public (by
+  category), Invites (accept/reject), Keys (masked, revoke/kill) and Notes (the Cherry notes UI).
+- Pack view: SPEC.md rendered, code files, outcome checks with the last result and the route used,
+  routes (free first), key names the pack needs, versions/changelog, reviews.
+  Buttons: Run checks, Edit, Push, Share with @handle, Open in agent (OpenCode, Claude Code, Codex).
+- Search across notes and packs.
+- Everything goes through `lp ... --json` (found at `~/.logicpacks/bin/lp`, or a configured program or
+  source checkout, never `/usr/bin/lp`). The app stores no secrets; it caches lp's last JSON answers so the
+  window opens instantly. Slow answers (`lp status` lints every space) never hold up the rest.
+- `logicpacks://` links (pack, space, invites, keys, public, shared, notes, search).
+- Ordered lists in the Markdown preview.
+- `Scripts/dev.sh`: "LogicPacks Dev.app" (`io.logicpacks.app.dev`) to test next to an installed copy.
+### Changed
+- Settings migrate from Cherry (`com.hico.nasnotes`) on first launch, copy only. A running Cherry is quit
+  and LogicPacks takes over Launch at Login once; Cherry.app and its settings stay for rollback.
+- Notes folder order unchanged (NAS_NOTES_DIR, notesDir setting, ~/.rpidrive/notes, ~/Documents/Cherry);
+  new installs without either use `~/Documents/LogicPacks/notes`. `rebuild.sh`, launchers and
+  `nasnote://` keep working.
+- `packaging/release.sh` builds LogicPacks.dmg; when Apple refuses notarization it still ships a signed
+  build and says so (REQUIRE_NOTARY=1 to fail instead). New icon (`packaging/make-lp-icon.swift`).
+- Homebrew cask renamed `cherry` -> `logicpacks` (tap `cask_renames.json`).
+
 ## [1.9.0]
 ### Added
 - Signed and notarized download (Cherry.dmg, Apple silicon + Intel) and a Homebrew cask:

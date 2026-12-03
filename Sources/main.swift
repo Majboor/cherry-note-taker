@@ -4,15 +4,44 @@ import Carbon.HIToolbox
 import ServiceManagement
 import UniformTypeIdentifiers
 
-// Notes store. Order: $NAS_NOTES_DIR, then `defaults write com.hico.nasnotes notesDir <path>`,
-// then ~/.rpidrive/notes if it already exists (older installs), else ~/Documents/Cherry.
+// Cherry → LogicPacks: on first launch copy Cherry's settings (domain com.hico.nasnotes) into this
+// app's domain, key by key, never overwriting a value this app already has. Cherry's own settings are
+// left untouched, so going back to Cherry 1.9 (rollback) still works.
+let CHERRY_DOMAIN = "com.hico.nasnotes"
+@discardableResult
+func migrateCherrySettings() -> Int {
+    let d = UserDefaults.standard
+    guard Bundle.main.bundleIdentifier != CHERRY_DOMAIN, !d.bool(forKey: "migratedFromCherry") else { return 0 }
+    var n = 0
+    if let old = d.persistentDomain(forName: CHERRY_DOMAIN) {
+        for (k, v) in old where d.object(forKey: k) == nil {
+            // Cherry's window frame belongs to a different window layout; let the new window pick its own.
+            if k.hasPrefix("NSWindow Frame") || k.hasPrefix("NSStatusItem") { continue }
+            d.set(v, forKey: k); n += 1
+        }
+    }
+    d.set(true, forKey: "migratedFromCherry")
+    d.set(n, forKey: "migratedFromCherryKeys")
+    return n
+}
+let MIGRATED_KEYS = migrateCherrySettings()
+
+// Notes store. Order: $NAS_NOTES_DIR, then this app's `notesDir` setting (copied from Cherry's
+// `defaults write com.hico.nasnotes notesDir <path>` on first launch), then ~/.rpidrive/notes if it
+// already exists (older installs), then ~/Documents/Cherry if it exists (Cherry users), else
+// ~/Documents/LogicPacks/notes.
 let NOTES_DIR: String = {
     let env = ProcessInfo.processInfo.environment["NAS_NOTES_DIR"] ?? ""
     if !env.isEmpty { return (env as NSString).expandingTildeInPath }
     if let d = UserDefaults.standard.string(forKey: "notesDir"), !d.isEmpty { return (d as NSString).expandingTildeInPath }
+    if let d = UserDefaults.standard.persistentDomain(forName: CHERRY_DOMAIN)?["notesDir"] as? String, !d.isEmpty {
+        return (d as NSString).expandingTildeInPath
+    }
     let legacy = ("~/.rpidrive/notes" as NSString).expandingTildeInPath
     if FileManager.default.fileExists(atPath: legacy) { return legacy }
-    return ("~/Documents/Cherry" as NSString).expandingTildeInPath
+    let cherry = ("~/Documents/Cherry" as NSString).expandingTildeInPath
+    if FileManager.default.fileExists(atPath: cherry) { return cherry }
+    return ("~/Documents/LogicPacks/notes" as NSString).expandingTildeInPath
 }()
 
 /// First run from a downloaded build: create the notes folder, seed a welcome note, and put the
@@ -196,6 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func applicationDidFinishLaunching(_ n: Notification) {
         prepareNotesDir()
+        replaceCherry()
         NSAppleEventManager.shared().setEventHandler(
             self, andSelector: #selector(handleURLEvent(_:reply:)),
             forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
@@ -203,7 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         statusItem = NSStatusBar.system.statusItem(withLength: 34)
         if let b = statusItem.button {
             b.title = ""
-            b.toolTip = "Cherry — notes (⌃⌥⌘C) · full screen (⌃⌥⌘N)"
+            b.toolTip = "\(APP_NAME): notes (⌃⌥⌘C) · spaces, packs, keys (⌃⌥⌘N)"
             b.target = self; b.action = #selector(toggle(_:))
             b.sendAction(on: [.leftMouseUp, .rightMouseUp])   // right-click → settings menu
             // googly eyes that follow the cursor; clicks pass through to the button
@@ -225,15 +255,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         popover.delegate = self
         // watch the clipboard + the screenshot folder in the background so both histories
         // accumulate even when the panel is closed
-        clipTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            self?.clips.poll(); self?.screens.poll()
+        // The dev build runs next to the live Cherry: it shares the clipboard/screens store
+        // (Application Support/NASNotes), so only one app may write it, and only one may own the hotkeys.
+        if !IS_DEV_BUILD {
+            clipTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+                self?.clips.poll(); self?.screens.poll()
+            }
+            // ⌃⌥⌘C quick notes, ⌃⌥⌘N the LogicPacks window (after a quitting Cherry let go of them)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.registerHotKey() }
         }
-        registerHotKey()   // ⌃⌥⌘C toggles Cherry from anywhere
         // Index the notes folder once, then keep the index fresh from a folder watcher; any change
         // is pushed straight into the live page (and the full-screen window) — no reload per click.
         NoteStore.shared.onChange = { [weak self] changed in self?.notesChanged(changed) }
         NoteStore.shared.startWatching()
         loadPage()
+    }
+
+    /// LogicPacks 2.0 replaces Cherry 1.x: quit a running Cherry so only one app watches the clipboard
+    /// and owns ⌃⌥⌘C / ⌃⌥⌘N, and (once, for people who came from Cherry) take over Launch at Login.
+    /// Cherry.app itself is left in place, so going back is just quitting LogicPacks and opening Cherry.
+    func replaceCherry() {
+        guard !IS_DEV_BUILD else { return }
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: CHERRY_DOMAIN) { app.terminate() }
+        let d = UserDefaults.standard
+        if #available(macOS 13.0, *), MIGRATED_KEYS > 0, !d.bool(forKey: "loginItemFromCherry") {
+            d.set(true, forKey: "loginItemFromCherry")
+            if SMAppService.mainApp.status != .enabled { try? SMAppService.mainApp.register() }
+        }
     }
 
     // MARK: global hotkey (⌃⌥⌘C) — Carbon, no permissions needed
@@ -263,7 +311,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     // MARK: right-click settings menu on the menu-bar cherry
     func showContextMenu() {
         let m = NSMenu()
-        m.addItem(withTitle: "Open Full Screen  (⌃⌥⌘N)", action: #selector(menuFullScreen), keyEquivalent: "").target = self
+        m.addItem(withTitle: "Open \(APP_NAME)  (⌃⌥⌘N)", action: #selector(menuFullScreen), keyEquivalent: "").target = self
+        m.addItem(withTitle: "My Spaces", action: #selector(menuSpaces), keyEquivalent: "").target = self
+        let inv = LPStore.shared.incomingInvites.count
+        m.addItem(withTitle: inv > 0 ? "Invites (\(inv))" : "Invites", action: #selector(menuInvites), keyEquivalent: "").target = self
+        m.addItem(withTitle: "Keys", action: #selector(menuKeys), keyEquivalent: "").target = self
+        m.addItem(.separator())
         m.addItem(withTitle: "New Note  (⌘N)", action: #selector(menuNewNote), keyEquivalent: "").target = self
         m.addItem(withTitle: "Clipboard History", action: #selector(menuClips), keyEquivalent: "").target = self
         m.addItem(withTitle: "Screen Captures", action: #selector(menuScreens), keyEquivalent: "").target = self
@@ -275,12 +328,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             li.target = self; li.state = SMAppService.mainApp.status == .enabled ? .on : .off; m.addItem(li)
         }
         m.addItem(.separator())
-        m.addItem(withTitle: "Quit Cherry", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        m.addItem(withTitle: "Quit \(APP_NAME)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = m
         statusItem.button?.performClick(nil)
         statusItem.menu = nil   // detach so plain left-click keeps toggling the popover
     }
     @objc func menuFullScreen() { GlassWindowController.shared.show() }
+    @objc func menuSpaces() { GlassWindowController.shared.show(section: .mySpaces) }
+    @objc func menuInvites() { GlassWindowController.shared.show(section: .invites) }
+    @objc func menuKeys() { GlassWindowController.shared.show(section: .keys) }
     @objc func menuNewNote() { show(["view": "new"]); openPopover() }
     @objc func menuClips() { show(["view": "clips"]); openPopover() }
     @objc func menuScreens() { show(["view": "screens"]); openPopover() }
@@ -313,9 +369,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         // Application menu (needed for ⌘Q and a real app menu when the glass window is open)
         let appItem = NSMenuItem(); mainMenu.addItem(appItem)
         let appMenu = NSMenu(); appItem.submenu = appMenu
-        appMenu.addItem(withTitle: "Hide Cherry", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Hide \(APP_NAME)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit Cherry", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit \(APP_NAME)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         // File menu (New note, Close window)
         let fileItem = NSMenuItem(); mainMenu.addItem(fileItem)
@@ -421,6 +477,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     @objc func handleURLEvent(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         guard let s = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue,
               let url = URLComponents(string: s) else { return }
+        if url.scheme?.hasPrefix("logicpacks") == true {
+            let parts = ([url.host ?? ""] + url.path.split(separator: "/").map(String.init)).filter { !$0.isEmpty }
+            let g = GlassWindowController.shared, lp = LPStore.shared
+            switch parts.first ?? "" {
+            case "pack" where parts.count >= 3:
+                let q = Dictionary((url.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+                lp.requestedTab = q["tab"]
+                lp.requestedRunChecks = IS_DEV_BUILD && q["run"] == "checks"
+                lp.selectedSpace = parts[1]; lp.selectedPack = parts[1] + "/" + parts[2]
+                g.show(section: lp.allShared.contains { $0.id == parts[1] } ? .shared : .mySpaces)
+            case "space" where parts.count >= 2:
+                lp.selectedSpace = parts[1]; lp.selectedPack = nil; g.show(section: .mySpaces)
+            case "invites":
+                // dev builds only (UI tests): ?accept=<id> / ?reject=<id> press the button for that invite
+                let q = Dictionary((url.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+                if IS_DEV_BUILD, let id = q["accept"] ?? q["reject"], let inv = lp.invites.first(where: { $0.id == id }) {
+                    if q["accept"] != nil { lp.acceptInvite(inv) } else { lp.rejectInvite(inv) }
+                }
+                g.show(section: .invites)
+            case "keys": g.show(section: .keys)
+            case "public": g.show(section: .publicSpaces)
+            case "shared": g.show(section: .shared)
+            case "note" where parts.count >= 2:
+                g.show(section: .notes); g.store.openNamed(parts[1])
+            case "notes": g.show(section: .notes)
+            case "search":
+                lp.query = (url.queryItems ?? []).first { $0.name == "q" }?.value ?? ""
+                g.show(section: .search)
+            default: g.show()
+            }
+            return
+        }
         let name = url.host ?? url.path.replacingOccurrences(of: "/", with: "")
         showNote(named: name)
     }

@@ -1,27 +1,59 @@
 <div align="center">
 
-# 🍒 Cherry Note Taker
+# LogicPacks for Mac (formerly Cherry Note Taker)
 
-**A super-light macOS menu-bar notes app — with a built-in smart clipboard manager.**
+**Your LogicPacks spaces, packs, invites and keys in a native macOS app, plus Cherry's menu-bar notes
+and clipboard history.**
 
-Markdown notes, Spotlight launchers, CherryTree export, and a clipboard history that
-auto-sorts everything you copy — in ~300 lines of dependency-free Swift.
-
-![version](https://img.shields.io/badge/version-1.9.0-2563eb)
+![version](https://img.shields.io/badge/version-2.0.0-2563eb)
 ![platform](https://img.shields.io/badge/macOS-14%2B-lightgrey?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-5-f05138?logo=swift&logoColor=white)
 ![license](https://img.shields.io/badge/license-MIT-22c55e)
 ![deps](https://img.shields.io/badge/dependencies-none-8b5cf6)
 
-<br>
-
-<img src="docs/img/demo.gif" width="440" alt="Cherry demo">
+<img src="docs/img/lp-pack.png" width="640" alt="A pack's outcome checks in LogicPacks for Mac">
 
 </div>
 
 ---
 
-## ✨ What it does
+## LogicPacks
+
+A **space** is a Git repo of **packs**; a pack is one job an agent can finish and prove (spec, reusable
+code, outcome checks). The window (Control-Option-Command-N) has a sidebar:
+
+- **My spaces · Shared with me · Public** (by category) · **Invites** (accept / reject) ·
+  **Keys** (masked; revoke or kill) · **Notes** (the Cherry notes, read and edit as before).
+- **Pack view:** the SPEC.md rendered, the code files, the outcome checks with their last result and the
+  route used (free routes first), versions/changelog and reviews.
+- **Buttons:** Run checks · Edit · Push · Share with @handle · Open in agent (OpenCode, Claude Code or
+  Codex in the pack's folder).
+- **Search** across notes and packs.
+
+Everything goes through the [`lp`](https://logicpacks.io/setup.md) command line tool with `--json`, so the
+app holds no secrets of its own: key values stay in lp's local vault, the app only sees masked hints.
+It looks for lp at `~/.logicpacks/bin/lp` (`curl -fsSL https://logicpacks.io/lp.sh | sh`), never the
+`/usr/bin/lp` printer command. Settings (gear icon): another lp program, an lp source checkout, and extra
+spaces folders (`LP_SPACES_PATH`).
+
+<div align="center">
+<table><tr>
+<td align="center"><img src="docs/img/lp-invites.png" width="380"><br><sub><b>Invites</b></sub></td>
+<td align="center"><img src="docs/img/lp-keys.png" width="380"><br><sub><b>Keys (masked)</b></sub></td>
+</tr></table>
+</div>
+
+### Coming from Cherry
+- Homebrew: `brew upgrade` moves the `cherry` cask to `logicpacks`. Or run the install script below.
+- On first launch the app copies Cherry's settings (domain `com.hico.nasnotes`) into its own
+  (`io.logicpacks.app`), quits a running Cherry, and takes over Launch at Login. Cherry's settings and
+  Cherry.app are left untouched, so going back is: quit LogicPacks, open Cherry 1.9.
+- The notes folder, `rebuild.sh`, the Spotlight launchers and `nasnote://` links keep working.
+- `logicpacks://pack/<space>/<pack>`, `logicpacks://invites`, `logicpacks://keys`, `logicpacks://search?q=...`
+  open the window at that place.
+
+## Cherry notes and clipboard
+
 
 - 🗂️ **Menu-bar notes** — an **All Notes** list; open any note to read rendered Markdown.
 - ✍️ **Add / edit / delete in-app** — write Markdown, hit **Save**, it's a plain `.md` file.
@@ -86,12 +118,13 @@ Plus:
 Website: **https://cherry.waleeds.world**. Requires macOS 14 (Sonoma) or newer, Apple silicon or Intel.
 
 ```bash
-brew install --cask majboor/tap/cherry                    # Homebrew
+brew install --cask majboor/tap/logicpacks                # Homebrew
 curl -fsSL https://cherry.waleeds.world/install.sh | bash  # or the install script
 ```
 
-Or download the signed, notarized [Cherry.dmg](https://cherry.waleeds.world/Cherry.dmg).
-AI agents: point yours at [AGENTS.md](https://cherry.waleeds.world/AGENTS.md) and it installs Cherry for you.
+Or download [LogicPacks.dmg](https://github.com/Majboor/cherry-note-taker/releases/latest/download/LogicPacks.dmg).
+AI agents: point yours at [AGENTS.md](https://cherry.waleeds.world/AGENTS.md), or at
+https://logicpacks.io/setup.md to set up lp, keyd and this app together.
 
 ### Build from source
 
@@ -100,11 +133,10 @@ Requirements: Xcode command-line tools (`swiftc`). CherryTree optional (`brew in
 ```bash
 git clone https://github.com/Majboor/cherry-note-taker.git
 cd cherry-note-taker
-./Scripts/build.sh                # compiles + installs "~/Applications/Cherry.app"
-./Scripts/install-login-item.sh   # (optional) start at login
+./Scripts/dev.sh                  # "LogicPacks Dev.app" (io.logicpacks.app.dev): runs next to an installed
+                                  # copy, no clipboard watcher, no hotkeys, no nasnote:// scheme
+packaging/release.sh 2.0.0        # the real LogicPacks.app + DMG (see the script for signing/notarizing)
 ```
-
-Look for the **note icon** in your menu bar. `build.sh` seeds a sample note if your notes folder is empty.
 
 ---
 
@@ -136,10 +168,14 @@ see **[docs/ADDING-NOTES.md](docs/ADDING-NOTES.md)** for the full handover.
 ## 🧱 Project layout
 
 ```
-Sources/main.swift        # menu-bar app, popover, file I/O, nasnote:// URL scheme, bridge
+Sources/main.swift        # menu-bar app, popover, settings migration, nasnote:// + logicpacks:// schemes
+Sources/lp.swift          # runs `lp ... --json`, models, pack loader (no secrets in the app)
+Sources/lpviews.swift     # the LogicPacks window: rail, spaces/packs, pack view, invites, keys, search
+Sources/glass.swift       # the notes window UI (now the Notes section)
 Sources/html.swift        # the UI (HTML/CSS/JS) + Markdown renderer, as one inline template
 Sources/clipboard.swift   # pasteboard watcher, classifier, on-disk clip store
-Scripts/build.sh          # compile + bundle + install the .app
+Scripts/dev.sh            # dev build (separate bundle id)
+packaging/release.sh      # signed (+ notarized when Apple accepts) universal DMG
 Scripts/install-login-item.sh
 Scripts/make-launchers.sh # build/prune the per-note Spotlight apps
 Scripts/rebuild.sh        # regenerate CherryTree doc + launchers
