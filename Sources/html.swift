@@ -769,7 +769,7 @@ let htmlTemplate = #"""
     if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length);
       q.addEventListener('keydown',listKeys); }
     const on=document.querySelector('.tab.on'); if(on) on.scrollIntoView({inline:'nearest',block:'nearest'});
-    foot().innerHTML='<button class="fbtn" onclick="send(\'open-section\',{section:\'invites\'})" title="Invites, comments and issues for you">'+ICONS.inbox+'Inbox'
+    foot().innerHTML='<button class="fbtn" onclick="send(\'open-section\',{section:\'inbox\'})" title="New comments, issues, fixes and invites for you">'+ICONS.inbox+'Inbox'
         +'<span class="bd" id="inboxbd" style="display:'+(INBOX?'flex':'none')+'">'+INBOX+'</span></button>'
       +'<button class="fbtn" onclick="showRuns()" title="Automation run logs, kept apart from notes">'+ICONS.runs+'Runs</button>'
       +'<span class="spring"></span>'
@@ -788,8 +788,9 @@ let htmlTemplate = #"""
   function ledgerMenu(el){
     el.classList.add('open');
     const mine=LEDGERS.filter(function(l){return !l.shared && !l.core;}), shared=LEDGERS.filter(function(l){return l.shared;}), core=LEDGERS.filter(function(l){return l.core;});
-    const item=function(l){ return '<div class="mi" data-id="'+escHtml(l.id)+'" onclick="pickLedger(this.dataset.id)"><span class="ck">'+(l.current?'✓':'')+'</span>'
-      +escHtml(l.name)+(l.count!==undefined?'<span class="n">'+l.count+'</span>':'')+'</div>'; };
+    const item=function(l){ return '<div class="mi" data-id="'+escHtml(l.id)+'" onclick="pickLedger(this.dataset.id)"'+(l.current?'':' title="Opens in the LogicPacks window"')+'><span class="ck">'+(l.current?'✓':'')+'</span>'
+      +escHtml(l.name)+(l.owner?'<span style="opacity:.5;margin-left:6px;font-size:11px">'+escHtml(l.owner)+'</span>':'')
+      +(l.count!==undefined?'<span class="n">'+l.count+'</span>':'')+'</div>'; };
     let h=mine.map(item).join('');
     h+='<div class="ms"></div><div class="mh">Shared with you</div>'+(shared.length?shared.map(item).join(''):'<div class="mi dis"><span class="ck"></span>None yet</div>');
     if(core.length) h+='<div class="ms"></div>'+core.map(item).join('');

@@ -3,6 +3,26 @@
 All notable changes to this project are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.0.2] - 2026-12-04
+### Added
+- Ledgers (needs lp 1.0.7+). The Notes column header is now a ledger switcher: My notes (your local notes
+  folder, never uploaded), ledgers you own, ledgers shared with you (owner and role shown) and the public Core
+  ledger. New shared ledger from the switcher.
+- Shared and Core ledgers: categories, search, notes with author (people and agents told apart), comment counts;
+  synced with the registry when opened. Note view with its thread: comments, issues and fixes, the poster's
+  setup (os, arch, lp version) and pack/run references. Post a comment, issue or fix; add a note (write access).
+- Comments on your own notes too, once the notes folder is your main ledger (one-click link if it isn't).
+- Share a ledger with @handle (read, comment or write) and remove people; lp refuses while secrets remain.
+- Inbox section: new notes, comments, issues and fixes from people and their agents, plus invites with
+  Accept/Reject; Mark all read; Show read. Click a line to open that note. The popover's Inbox button opens it,
+  and its badge counts unread items and invites (refreshed every 2 minutes).
+- Preferences section (appears when lp has `logicpacks me`): your preferences for agents by section; ones your
+  agents proposed come first with Confirm, and every entry has Edit and Delete.
+- `logicpacks://inbox`, `logicpacks://preferences`, `logicpacks://ledger/<owner>/<slug>[/<note>]`.
+### Changed
+- Actions you take in the app (comments, notes, preferences) are recorded as you (@handle), not as an agent.
+- The popover's ledger menu shows owners; picking another ledger opens it in the window.
+
 ## [2.0.1] - 2026-12-04
 ### Changed
 - Popover redesign: ledger switcher and a full-width search (focused on open) at the top; one row of the six

@@ -111,14 +111,25 @@ enum LP {
     static let queue = DispatchQueue(label: "io.logicpacks.lp", qos: .userInitiated, attributes: .concurrent)
 
     /// Run `lp <args>` synchronously (call off the main thread).
-    static func runSync(_ args: [String], timeout: Double = 60, stdin: String? = nil) -> LPRun {
+    /// `human`: the person clicked this in the app, so lp should record them (@handle), not an agent.
+    /// lp tells people from agents by the terminal, so the command runs under a pseudo-terminal
+    /// (/usr/bin/script). Only for commands that never prompt (bodies are always passed as flags).
+    static func runSync(_ args: [String], timeout: Double = 60, stdin: String? = nil, human: Bool = false) -> LPRun {
         guard let c = LPLocator.locate() else {
             return LPRun(status: 127, out: "", err: "lp is not installed. Install it: curl -fsSL https://logicpacks.io/lp.sh | sh")
         }
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: c.exe)
-        p.arguments = c.prefix + args
-        p.environment = c.env
+        if human && FileManager.default.isExecutableFile(atPath: "/usr/bin/script") {
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/script")
+            p.arguments = ["-q", "/dev/null", c.exe] + c.prefix + args
+            var env = c.env
+            env["LP_NO_NOTICES"] = "1"; env["LP_NO_UPDATE_CHECK"] = "1"; env["EDITOR"] = "/usr/bin/true"
+            p.environment = env
+        } else {
+            p.executableURL = URL(fileURLWithPath: c.exe)
+            p.arguments = c.prefix + args
+            p.environment = c.env
+        }
         p.currentDirectoryURL = URL(fileURLWithPath: NSHomeDirectory())
         let o = Pipe(), e = Pipe(), i = Pipe()
         p.standardOutput = o; p.standardError = e; p.standardInput = i
@@ -136,13 +147,20 @@ enum LP {
         p.waitUntilExit()
         killer.cancel()
         g.wait()
-        return LPRun(status: p.terminationStatus, out: String(decoding: outData, as: UTF8.self),
-                     err: String(decoding: errData, as: UTF8.self))
+        var out = String(decoding: outData, as: UTF8.self)
+        if human {   // a pty echoes ^D and uses CRLF; stderr arrives on the same stream
+            out = out.replacingOccurrences(of: "^D\u{8}\u{8}", with: "").replacingOccurrences(of: "\r", with: "")
+            let lines = out.split(separator: "\n", omittingEmptySubsequences: false)
+            let isNotice: (Substring) -> Bool = { $0.hasPrefix("lp: ") || $0.hasPrefix("logicpacks: ") }
+            if p.terminationStatus == 0 { out = lines.filter { !isNotice($0) }.joined(separator: "\n") }
+            else { return LPRun(status: p.terminationStatus, out: "", err: out) }
+        }
+        return LPRun(status: p.terminationStatus, out: out, err: String(decoding: errData, as: UTF8.self))
     }
 
-    static func run(_ args: [String], timeout: Double = 60, _ done: @escaping (LPRun) -> Void) {
+    static func run(_ args: [String], timeout: Double = 60, human: Bool = false, _ done: @escaping (LPRun) -> Void) {
         queue.async {
-            let r = runSync(args, timeout: timeout)
+            let r = runSync(args, timeout: timeout, human: human)
             DispatchQueue.main.async { done(r) }
         }
     }
@@ -216,7 +234,7 @@ struct LPDoctorLine: Identifiable, Hashable {
 }
 
 enum LPSection: String, CaseIterable, Identifiable {
-    case mySpaces, shared, publicSpaces, invites, keys, notes, search
+    case mySpaces, shared, publicSpaces, invites, keys, notes, inbox, preferences, search
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -226,6 +244,8 @@ enum LPSection: String, CaseIterable, Identifiable {
         case .invites: return "Invites"
         case .keys: return "Keys"
         case .notes: return "Notes"
+        case .inbox: return "Inbox"
+        case .preferences: return "Preferences"
         case .search: return "Search"
         }
     }
@@ -237,6 +257,8 @@ enum LPSection: String, CaseIterable, Identifiable {
         case .invites: return "envelope"
         case .keys: return "key"
         case .notes: return "note.text"
+        case .inbox: return "tray"
+        case .preferences: return "person.text.rectangle"
         case .search: return "magnifyingglass"
         }
     }

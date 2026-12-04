@@ -276,6 +276,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         NoteStore.shared.onChange = { [weak self] changed in self?.notesChanged(changed) }
         NoteStore.shared.startWatching()
         loadPage()
+        // Ledgers + inbox: the popover mirrors the ledger list and the inbox badge.
+        LedgerStore.shared.onChange = { [weak self] in self?.pushLedgers() }
+        LedgerStore.shared.start()
+    }
+
+    var inboxBadge: Int {
+        let ls = LedgerStore.shared
+        return ls.inboxError == nil ? max(ls.inboxCount, LPStore.shared.incomingInvites.count) : LPStore.shared.incomingInvites.count
+    }
+    func pushLedgers() {
+        guard pageReady else { return }
+        js("window.__setLedgers && __setLedgers(\(jsText(LedgerStore.shared.popoverList)))")
+        js("window.__setInbox && __setInbox(\(inboxBadge))")
     }
 
     /// LogicPacks 2.0 replaces Cherry 1.x: quit a running Cherry so only one app watches the clipboard
@@ -474,7 +487,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         // _NSWindowTransformAnimation over-release crash during CoreAnimation commit.
         if popover.isShown { return }
         popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
-        js("window.__setInbox && __setInbox(\(LPStore.shared.incomingInvites.count))")
+        pushLedgers()
+        LedgerStore.shared.refreshInbox()
     }
 
     // Persist edits, then regenerate the CherryTree doc + Spotlight launchers — debounced and
@@ -505,6 +519,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 }
                 g.show(section: .invites)
             case "keys": g.show(section: .keys)
+            case "inbox":
+                // dev builds only (UI tests): ?accept=<id> / ?reject=<id> / ?read=1 press those buttons
+                let q = Dictionary((url.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+                let ls = LedgerStore.shared
+                if IS_DEV_BUILD, let id = q["accept"] ?? q["reject"], let inv = ls.inboxInvites.first(where: { $0.id == id }) {
+                    ls.answer(inv, accept: q["accept"] != nil)
+                }
+                if IS_DEV_BUILD, q["read"] != nil { ls.markAllRead() }
+                g.show(section: .inbox)
+            case "preferences":
+                // dev builds only (UI tests): ?confirm=<id> / ?rm=<id> press those buttons
+                let q = Dictionary((url.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+                let ls = LedgerStore.shared
+                if IS_DEV_BUILD, let id = q["confirm"] ?? q["rm"], let p = ls.prefs.first(where: { $0.id == id }) {
+                    ls.pref(q["confirm"] != nil ? "confirm" : "rm", p)
+                }
+                g.show(section: .preferences)
+            case "ledger" where parts.count >= 3:   // logicpacks://ledger/<owner>/<slug>[/<note>]
+                let ls = LedgerStore.shared
+                ls.switchTo(parts[1] + "/" + parts[2])
+                g.show(section: .notes)
+                if IS_DEV_BUILD, url.query?.contains("share=sheet") == true { ls.requestShare = true }
+                if parts.count >= 4 {
+                    if ls.isMain { g.store.openNamed(parts[3]) } else { ls.open(parts[3]) }
+                    // dev builds only (UI tests): ?comment=<text>&kind=issue posts like the Post button
+                    let q = Dictionary((url.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+                    if IS_DEV_BUILD, let c = q["comment"] {
+                        ls.addComment(ledger: ls.isMain ? "main" : ls.currentID, note: parts[3], kind: q["kind"] ?? "comment", body: c) { _ in
+                            if ls.isMain { g.store.openNamed(parts[3]) }
+                        }
+                    }
+                }
             case "popover": showHome(); openPopover()   // logicpacks://popover: the quick-notes popover
             case "public": g.show(section: .publicSpaces)
             case "shared": g.show(section: .shared)
@@ -562,6 +608,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "ready":   // page script finished booting
             pageReady = true
             if let p = pendingShow { pendingShow = nil; show(p) }
+            pushLedgers()
         case "body":    // full text (+ backlinks) of one note, fetched when it's opened
             guard let name = body["name"] as? String, let n = NoteStore.shared.note(name) else { break }
             let bl = NoteStore.shared.backlinks(to: n).map { ["name": $0.name, "title": $0.title] }
@@ -645,8 +692,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             popover.performClose(nil)
             let sec = LPSection(rawValue: body["section"] as? String ?? "") ?? .invites
             GlassWindowController.shared.show(section: sec)
-        case "ledger":
-            break   // ledgers: switching lands with the ledger backend
+        case "ledger":   // the popover lists ledgers; another ledger opens in the window (main stays here)
+            guard let id = body["id"] as? String, !id.isEmpty else { break }
+            popover.performClose(nil)
+            LedgerStore.shared.switchTo(id)
+            GlassWindowController.shared.show(section: .notes)
         case "quit":
             NSApp.terminate(nil)
         default: break

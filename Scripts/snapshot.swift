@@ -65,6 +65,9 @@ func spec() -> (String, Int, String, CGFloat) {
     case "search": return ("clips", 0, "clipSearch='error';var q=document.getElementById('clipq');if(q){q.value='error'};renderClipList();", 470)
     case "fav":    return ("clips", 0, "clipFilter='fav';route();", 470)
     case "toast":  return ("clips", 0, "copyClip('c0');", 680)
+    case "ledgers": return ("home", 0, "__setLedgers([{id:'me/main',name:'My notes',owner:'',current:true},{id:'me/team-handbook',name:'Team handbook',owner:'',count:4},"
+        + "{id:'haroon/client-notes',name:'Client notes',owner:'@haroon',shared:true,count:12},{id:'logicpacks/core',name:'Core',owner:'',core:true,count:38}]);"
+        + "__setInbox(3);ledgerMenu(document.getElementById('lsw'));", 560)
     default:       return ("clips", 0, "", 680)
     }
 }

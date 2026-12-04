@@ -546,8 +546,12 @@ struct Sidebar: View {
             // header: brand · folder/list toggle · new note
             HStack(spacing: 10) {
                 if !embedded { Text("🍒").font(.system(size: 16)) }
-                Text(embedded ? "Notes" : "Cherry").font(.system(size: 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                if embedded {
+                    LedgerSwitcher()
+                } else {
+                    Text("Cherry").font(.system(size: 17, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                }
                 Spacer()
                 Button { store.calendarView.toggle(); store.folderView = false } label: {
                     Image(systemName: "calendar")
@@ -881,8 +885,11 @@ struct EditorPane: View {
                 Divider().overlay(.white.opacity(0.12))
                 if store.preview {
                     ScrollView {
-                        MarkdownView(text: store.editBody, onOpenNote: { store.openNamed($0) })
-                            .padding(22)
+                        VStack(alignment: .leading, spacing: 22) {
+                            MarkdownView(text: store.editBody, onOpenNote: { store.openNamed($0) })
+                            if !store.isNew, let name = store.selectedName { MainNoteThread(note: name) }
+                        }
+                        .padding(22)
                     }
                 } else {
                     EditorTextView(text: $store.editBody, onChange: { store.dirty = true })

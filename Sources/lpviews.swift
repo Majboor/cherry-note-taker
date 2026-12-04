@@ -72,6 +72,7 @@ func visColor(_ v: String) -> Color {
 struct AppRootView: View {
     @EnvironmentObject var notes: NotesStore
     @EnvironmentObject var lp: LPStore
+    @ObservedObject var ls = LedgerStore.shared
     var body: some View {
         ZStack(alignment: .bottom) {
             Color.clear
@@ -91,16 +92,22 @@ struct AppRootView: View {
         .frame(minWidth: 1180, minHeight: 680)
         .preferredColorScheme(.dark)
         .tint(.white)
-        .onAppear { lp.refresh() }
+        .onAppear { lp.refresh(); ls.refresh() }
     }
 
     @ViewBuilder var content: some View {
         switch lp.section {
         case .notes:
-            HStack(spacing: 14) {
-                Sidebar(embedded: true).frame(width: 300)
-                EditorPane()
+            if ls.isMain {
+                HStack(spacing: 14) {
+                    Sidebar(embedded: true).frame(width: 300)
+                    EditorPane()
+                }
+            } else {
+                LedgerNotesSection()
             }
+        case .inbox: InboxView()
+        case .preferences: PreferencesView()
         case .mySpaces: SpacesBrowser(spaces: lp.mySpaces, mode: .mine)
         case .shared: SpacesBrowser(spaces: lp.allShared, mode: .shared)
         case .publicSpaces: SpacesBrowser(spaces: publicList, mode: .publicList)
@@ -123,6 +130,7 @@ struct AppRootView: View {
 struct Rail: View {
     @EnvironmentObject var lp: LPStore
     @EnvironmentObject var notes: NotesStore
+    @ObservedObject var ls = LedgerStore.shared
     @State private var showDoctor = false
     @State private var showSettings = false
 
@@ -157,7 +165,12 @@ struct Rail: View {
                 row(.invites, count: lp.incomingInvites.count, badge: !lp.incomingInvites.isEmpty)
                 row(.keys, count: lp.keys.count)
                 Divider().overlay(.white.opacity(0.1)).padding(.vertical, 6)
-                row(.notes, count: notes.notes.count)
+                row(.notes, count: ls.isMain ? notes.notes.count : ls.notes.count)
+                row(.inbox, count: ls.inboxCount, badge: ls.inboxCount > 0)
+                if ls.prefsAvailable {
+                    row(.preferences, count: ls.prefs.filter { $0.status != "confirmed" }.count,
+                        badge: ls.prefs.contains { $0.status != "confirmed" })
+                }
             }
             Spacer(minLength: 0)
 
@@ -177,7 +190,7 @@ struct Rail: View {
                     Text("registry offline, local spaces only").font(.system(size: 10)).foregroundStyle(.orange.opacity(0.8))
                 }
                 HStack(spacing: 6) {
-                    iconButton("arrow.clockwise", "Refresh") { lp.refresh() }
+                    iconButton("arrow.clockwise", "Refresh") { lp.refresh(); ls.refresh() }
                     iconButton("stethoscope", "lp doctor") { showDoctor = true }
                     iconButton("gearshape", "Settings") { showSettings = true }
                     Spacer()
