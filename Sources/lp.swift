@@ -41,7 +41,7 @@ enum LPLocator {
         do { try p.run(); p.waitUntilExit(); return p.terminationStatus == 0 } catch { return false }
     }
 
-    /// Order: Settings "lpPath" → ~/.logicpacks/bin/lp (what lp.sh installs) → a source checkout set in
+    /// Order: Settings "lpPath" → ~/.logicpacks/bin/logicpacks or lp (what lp.sh installs) → a source checkout set in
     /// Settings "lpSource" (python3 -m lp). Never a bare `lp` from PATH: on macOS that is the printer command.
     static func locate() -> LPCommand? {
         let d = UserDefaults.standard
@@ -50,9 +50,12 @@ enum LPLocator {
             let x = (p as NSString).expandingTildeInPath
             if FileManager.default.isExecutableFile(atPath: x) { return LPCommand(exe: x, prefix: [], env: env, label: x) }
         }
-        let installed = home + "/.logicpacks/bin/lp"
-        if FileManager.default.isExecutableFile(atPath: installed) {
-            return LPCommand(exe: installed, prefix: [], env: env, label: "~/.logicpacks/bin/lp")
+        // `logicpacks` is the same program as `lp` under a name that can't clash with /usr/bin/lp.
+        for name in ["logicpacks", "lp"] {
+            let installed = home + "/.logicpacks/bin/" + name
+            if FileManager.default.isExecutableFile(atPath: installed) {
+                return LPCommand(exe: installed, prefix: [], env: env, label: "~/.logicpacks/bin/" + name)
+            }
         }
         if let src = d.string(forKey: "lpSource"), !src.isEmpty {
             let s = (src as NSString).expandingTildeInPath
