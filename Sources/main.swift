@@ -467,6 +467,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         // _NSWindowTransformAnimation over-release crash during CoreAnimation commit.
         if popover.isShown { return }
         popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
+        js("window.__setInbox && __setInbox(\(LPStore.shared.incomingInvites.count))")
     }
 
     // Persist edits, then regenerate the CherryTree doc + Spotlight launchers — debounced and
@@ -497,6 +498,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 }
                 g.show(section: .invites)
             case "keys": g.show(section: .keys)
+            case "popover": showHome(); openPopover()   // logicpacks://popover: the quick-notes popover
             case "public": g.show(section: .publicSpaces)
             case "shared": g.show(section: .shared)
             case "note" where parts.count >= 2:
@@ -632,6 +634,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if let name = body["name"] as? String, !name.isEmpty {
                 GlassWindowController.shared.store.openNamed(name)
             }
+        case "open-section":
+            popover.performClose(nil)
+            let sec = LPSection(rawValue: body["section"] as? String ?? "") ?? .invites
+            GlassWindowController.shared.show(section: sec)
+        case "ledger":
+            break   // ledgers: switching lands with the ledger backend
         case "quit":
             NSApp.terminate(nil)
         default: break

@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.0.1] - 2026-12-04
+### Changed
+- Popover redesign: ledger switcher and a full-width search (focused on open) at the top; one row of the six
+  most recently used categories plus More (all categories, with counts); categories that differ only in case or
+  dashes are merged (How-to = How-To); a quiet recent-notes list (category dot, title, one-line snippet, time,
+  pinned first) that you can move through with the arrow keys and Enter; footer with Inbox (badge), Runs and
+  New note; Clipboard and Screen as icons. Folder and Quit moved to the ... menu.
+- `logicpacks://popover` opens the popover.
+
 ## [2.0.0] - 2026-12-04
 Cherry is now **LogicPacks for Mac**. Same repo, MIT, new name and bundle id (`io.logicpacks.app`).
 ### Added

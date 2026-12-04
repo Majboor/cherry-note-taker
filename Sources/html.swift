@@ -191,6 +191,72 @@ let htmlTemplate = #"""
   #toast .tt{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.3px}
   #toast .ts{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
 
+
+  /* ---------- home (2.0.1 redesign): switcher + search, one category row, quiet list, footer ---------- */
+  .wrap.home main{margin:0;border:0;border-radius:0;background:transparent}
+  .wrap.home main::-webkit-scrollbar-thumb{background:transparent}
+  .wrap.home main:hover::-webkit-scrollbar-thumb{background:rgba(140,140,150,.35);background-clip:content-box}
+  .wrap.home header{height:48px;padding:0 8px 0 12px;gap:4px}
+  .lsw{-webkit-app-region:no-drag;appearance:none;border:0;background:transparent;color:var(--ink);cursor:pointer;
+    display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font:600 13px/1 -apple-system,system-ui,sans-serif;min-width:0}
+  .lsw:hover,.lsw.open{background:var(--hover)}
+  .lsw .av{width:20px;height:20px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;
+    justify-content:center;font-size:11px;font-weight:700;flex:0 0 auto}
+  .lsw .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lsw .sub{color:var(--muted);font-weight:500}
+  .lsw svg{flex:0 0 auto;color:var(--muted)}
+  .ib{-webkit-app-region:no-drag;appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;
+    width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .ib:hover{background:var(--hover);color:var(--ink)}
+  .ib:focus-visible,.lsw:focus-visible,.tab:focus-visible,.fbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .menu{position:fixed;z-index:60;min-width:220px;max-height:340px;overflow:auto;padding:4px;border-radius:10px;
+    background:var(--panel);border:.5px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  .menu .mi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap}
+  .menu .mi:hover{background:var(--accent);color:#fff}
+  .menu .mi:hover .n,.menu .mi:hover .ck{color:#fff}
+  .menu .mi .n{margin-left:auto;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+  .menu .mi .ck{width:12px;color:var(--accent);font-size:12px}
+  .menu .mh{padding:6px 8px 2px;font-size:11px;color:var(--muted)}
+  .menu .ms{height:.5px;background:var(--line);margin:4px 6px}
+  .menu .mi.dis{color:var(--muted);cursor:default}
+  .menu .mi.dis:hover{background:transparent;color:var(--muted)}
+  .qbox{position:relative;margin:0 16px 8px}
+  .qbox svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  .qbox input{width:100%;height:32px;padding:0 12px 0 32px;border:.5px solid var(--line);border-radius:8px;
+    background:var(--code-bg);color:var(--ink);font-size:13px;outline:none}
+  .qbox input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,147,255,.18)}
+  .hhead{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:0}
+  .tabrow{display:flex;align-items:center;gap:4px;padding:0 12px 8px 16px;border-bottom:.5px solid var(--line)}
+  .tabs{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{appearance:none;border:0;background:transparent;color:var(--muted);flex:0 0 auto;cursor:pointer;
+    height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .tab:hover{color:var(--ink);background:var(--hover)}
+  .tab.on{color:var(--ink);background:var(--hover);font-weight:600}
+  .tab .d{width:6px;height:6px;border-radius:50%}
+  .tab .n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .tab.more{flex:0 0 auto}
+  .nl{padding:4px 8px 8px}
+  .nr{display:grid;grid-template-columns:8px 1fr auto;column-gap:10px;row-gap:2px;align-items:baseline;
+    padding:8px 8px;border-radius:8px;cursor:pointer}
+  .nr:hover{background:var(--hover)}
+  .nr.sel{background:rgba(76,147,255,.16)}
+  .nr .d{width:6px;height:6px;border-radius:50%;align-self:center;grid-row:1}
+  .nr .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nr .w{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .nr .s{grid-column:2 / 4;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nr .w svg{vertical-align:-1px;margin-right:4px;color:var(--muted)}
+  .nh{padding:12px 16px 4px;font-size:11px;color:var(--muted)}
+  .wrap.home footer{padding:8px 12px;border-top:.5px solid var(--line);gap:4px}
+  .fbtn{appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;height:28px;padding:0 10px;
+    border-radius:7px;font-size:12.5px;font-weight:500;display:flex;align-items:center;gap:6px}
+  .fbtn:hover{background:var(--hover);color:var(--ink)}
+  .fbtn .bd{min-width:16px;height:16px;padding:0 5px;border-radius:8px;background:#ff9f0a;color:#1d1d1f;font-size:10.5px;
+    font-weight:700;display:flex;align-items:center;justify-content:center}
+  .fbtn.pri{background:var(--accent);color:#fff;font-weight:600}
+  .fbtn.pri:hover{filter:brightness(1.08);background:var(--accent);color:#fff}
+  @media (prefers-reduced-motion: no-preference){ .menu{animation:mi .12s ease-out} @keyframes mi{from{opacity:0;transform:translateY(-4px)}} }
   footer{display:flex;align-items:center;gap:2px;padding:7px 10px 9px}
   .btn{appearance:none;border:0;background:transparent;color:var(--accent);
     padding:6px 9px;border-radius:7px;font-size:12.5px;font-weight:500;cursor:pointer}
@@ -640,6 +706,116 @@ let htmlTemplate = #"""
     showToast('📝','Note saved',c.name||''); showScreens();
   }
 
+
+  // ---------- home (2.0.1): ledger switcher, search, top categories + More, recent list ----------
+  const ICONS={
+    clip:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3.5" y="2.5" width="9" height="11.5" rx="1.8"/><path d="M6 2.5h4v1.6H6z" fill="currentColor" stroke="none"/><path d="M5.8 7.2h4.4M5.8 9.6h3"/></svg>',
+    screen:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="8.5" rx="1.6"/><path d="M6 14h4M8 11.5V14"/></svg>',
+    expand:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg>',
+    dots:'<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>',
+    search:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>',
+    chev:'<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m2.5 4 2.5 2.5L7.5 4"/></svg>',
+    inbox:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 9.5 4 3.5h8l1.5 6v3h-11z"/><path d="M2.5 9.5h3.2l.8 1.5h3l.8-1.5h3.2"/></svg>',
+    runs:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 3v10M4 3h7l-1.5 2.5L11 8H4"/></svg>',
+    pin:'<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1h4l-.6 3 1.6 1.6H5.5V9L5 9.6 4.5 9V5.6H2L3.6 4z"/></svg>',
+    plus:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 1.5v9M1.5 6h9"/></svg>'
+  };
+  // Ledgers: the app fills this in once ledgers exist; until then the switcher holds just the local notes.
+  let LEDGERS=[{id:'main', name:'My notes', owner:'', current:true}];
+  let INBOX=0, selIdx=-1;
+  function __setLedgers(l){ if(l&&l.length) LEDGERS=l; if(view==='home') route(); }
+  function __setInbox(n){ INBOX=n||0; if(view==='home'){ const b=document.getElementById('inboxbd'); if(b){ b.textContent=INBOX; b.style.display=INBOX?'flex':'none'; } } }
+  window.__setLedgers=__setLedgers; window.__setInbox=__setInbox;
+
+  // "How-to" and "How-To" are one category: group by a folded key, show the most used spelling.
+  function catKey(c){ return (c||'General').toLowerCase().replace(/[\s_-]+/g,'-').replace(/&/g,'and'); }
+  function catModel(){
+    const by={};
+    NOTES.forEach(function(n){ const raw=n.category||'General', k=catKey(raw);
+      const e=by[k]||(by[k]={key:k, count:0, last:0, names:{}});
+      e.count++; e.names[raw]=(e.names[raw]||0)+1; if((n.mtime||0)>e.last) e.last=n.mtime||0; });
+    const all=Object.keys(by).map(function(k){ const e=by[k];
+      e.label=Object.keys(e.names).sort(function(x,y){ return e.names[y]-e.names[x]; })[0]; return e; });
+    const recent=all.slice().sort(function(a,b){ return b.last-a.last; });
+    return {all:all.sort(function(a,b){ return a.label.localeCompare(b.label); }), recent:recent, by:by};
+  }
+  function curLedger(){ return LEDGERS.find(function(l){return l.current;})||LEDGERS[0]; }
+  function renderHome(){
+    const L=curLedger();
+    bar().innerHTML='<button class="lsw" id="lsw" onclick="ledgerMenu(this)" title="Switch ledger">'
+        +'<span class="av">'+escHtml((L.name||'M').charAt(0).toUpperCase())+'</span>'
+        +'<span class="nm">'+escHtml(L.name)+(L.owner?' <span class="sub">'+escHtml(L.owner)+'</span>':'')+'</span>'+ICONS.chev+'</button>'
+      +'<span class="spring"></span>'
+      +'<button class="ib" title="Clipboard history" aria-label="Clipboard history" onclick="showClips()">'+ICONS.clip+'</button>'
+      +'<button class="ib" title="Screen captures" aria-label="Screen captures" onclick="showScreens()">'+ICONS.screen+'</button>'
+      +'<button class="ib" title="Open the LogicPacks window" aria-label="Open the LogicPacks window" onclick="send(\'open-app\')">'+ICONS.expand+'</button>'
+      +'<button class="ib" title="More" aria-label="More" onclick="moreMenu(this)">'+ICONS.dots+'</button>';
+    const cm=catModel(); window.__cm=cm;
+    if(noteFilter!=='All' && !cm.by[noteFilter]) noteFilter='All';
+    let top=cm.recent.slice(0,6);
+    if(noteFilter!=='All' && !top.some(function(e){return e.key===noteFilter;})) top=top.slice(0,5).concat([cm.by[noteFilter]]);
+    const tab=function(key,label,count,col){ const on=noteFilter===key;
+      return '<button class="tab'+(on?' on':'')+'" data-k="'+escHtml(key)+'" onclick="setCat(this.dataset.k)">'
+        +(col?'<span class="d" style="background:'+col+'"></span>':'')+escHtml(label)+'<span class="n">'+count+'</span></button>'; };
+    const tabs=tab('All','All',NOTES.length,'')+top.map(function(e){ return tab(e.key,e.label,e.count,catColor(e.label)); }).join('');
+    const moreBtn=cm.all.length>top.length?'<button class="tab more" onclick="catMenu(this)" title="All '+cm.all.length+' categories">More '+ICONS.chev+'</button>':'';
+    appEl().className='';
+    appEl().innerHTML='<div class="hhead"><div class="qbox">'+ICONS.search+'<input id="noteq" type="search" placeholder="Search '+escHtml(L.name)+'" '
+        +'oninput="noteSearchInput(this.value)" value="'+escHtml(noteSearch)+'" autocomplete="off" spellcheck="false"></div>'
+      +'<div class="tabrow"><div class="tabs" id="tabs">'+tabs+'</div>'+moreBtn+'</div></div>'
+      +'<div class="nl" id="notelist"></div>';
+    renderNoteList();
+    const q=document.getElementById('noteq');
+    if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length);
+      q.addEventListener('keydown',listKeys); }
+    const on=document.querySelector('.tab.on'); if(on) on.scrollIntoView({inline:'nearest',block:'nearest'});
+    foot().innerHTML='<button class="fbtn" onclick="send(\'open-section\',{section:\'invites\'})" title="Invites, comments and issues for you">'+ICONS.inbox+'Inbox'
+        +'<span class="bd" id="inboxbd" style="display:'+(INBOX?'flex':'none')+'">'+INBOX+'</span></button>'
+      +'<button class="fbtn" onclick="showRuns()" title="Automation run logs, kept apart from notes">'+ICONS.runs+'Runs</button>'
+      +'<span class="spring"></span>'
+      +'<button class="fbtn pri" onclick="addNote()" title="New note (⌘N)">'+ICONS.plus+'New note</button>';
+  }
+  function setCat(k){ noteFilter=k; selIdx=-1; closeMenu(); route(); }
+  function closeMenu(){ const m=document.getElementById('menu'); if(m) m.remove(); document.querySelectorAll('.lsw.open').forEach(function(e){e.classList.remove('open');}); }
+  function openMenu(anchor, html, alignRight){
+    closeMenu(); const r=anchor.getBoundingClientRect(); const m=document.createElement('div');
+    m.className='menu'; m.id='menu'; m.innerHTML=html; document.body.appendChild(m);
+    const w=m.offsetWidth; m.style.top=(r.bottom+4)+'px';
+    m.style.left=Math.max(8,Math.min(window.innerWidth-w-8, alignRight?r.right-w:r.left))+'px';
+    setTimeout(function(){ document.addEventListener('mousedown',outside,true); },0);
+    function outside(ev){ if(!m.contains(ev.target)){ document.removeEventListener('mousedown',outside,true); closeMenu(); } }
+  }
+  function ledgerMenu(el){
+    el.classList.add('open');
+    const mine=LEDGERS.filter(function(l){return !l.shared && !l.core;}), shared=LEDGERS.filter(function(l){return l.shared;}), core=LEDGERS.filter(function(l){return l.core;});
+    const item=function(l){ return '<div class="mi" data-id="'+escHtml(l.id)+'" onclick="pickLedger(this.dataset.id)"><span class="ck">'+(l.current?'✓':'')+'</span>'
+      +escHtml(l.name)+(l.count!==undefined?'<span class="n">'+l.count+'</span>':'')+'</div>'; };
+    let h=mine.map(item).join('');
+    h+='<div class="ms"></div><div class="mh">Shared with you</div>'+(shared.length?shared.map(item).join(''):'<div class="mi dis"><span class="ck"></span>None yet</div>');
+    if(core.length) h+='<div class="ms"></div>'+core.map(item).join('');
+    openMenu(el,h,false);
+  }
+  function pickLedger(id){ closeMenu(); const l=LEDGERS.find(function(x){return x.id===id;}); if(!l||l.current) return; send('ledger',{id:id}); }
+  function catMenu(el){
+    const cm=window.__cm; const h='<div class="mi" onclick="setCat(\'All\')"><span class="ck">'+(noteFilter==='All'?'✓':'')+'</span>All notes<span class="n">'+NOTES.length+'</span></div><div class="ms"></div>'
+      +cm.all.map(function(e){ return '<div class="mi" data-k="'+escHtml(e.key)+'" onclick="setCat(this.dataset.k)"><span class="ck">'+(noteFilter===e.key?'✓':'')+'</span>'
+        +'<span class="d" style="width:6px;height:6px;border-radius:50%;background:'+catColor(e.label)+'"></span>'+escHtml(e.label)+'<span class="n">'+e.count+'</span></div>'; }).join('');
+    openMenu(el,h,true);
+  }
+  function moreMenu(el){
+    openMenu(el,'<div class="mi" onclick="closeMenu();send(\'reveal\')">Show notes folder</div>'
+      +'<div class="mi" onclick="closeMenu();showRuns()">Run logs</div>'
+      +'<div class="ms"></div><div class="mi" onclick="send(\'quit\')">Quit LogicPacks</div>',true);
+  }
+  function visibleRows(){ return Array.prototype.slice.call(document.querySelectorAll('#notelist .nr')); }
+  function markSel(){ visibleRows().forEach(function(r,i){ r.classList.toggle('sel',i===selIdx); if(i===selIdx) r.scrollIntoView({block:'nearest'}); }); }
+  function listKeys(ev){
+    const rows=visibleRows(); if(!rows.length) return;
+    if(ev.key==='ArrowDown'){ ev.preventDefault(); selIdx=Math.min(rows.length-1,selIdx+1); markSel(); }
+    else if(ev.key==='ArrowUp'){ ev.preventDefault(); selIdx=Math.max(0,selIdx-1); markSel(); }
+    else if(ev.key==='Enter'){ ev.preventDefault(); rows[Math.max(0,selIdx)].click(); }
+  }
+
   // ---------- notes home list (category + text search) ----------
   // Stable per-category color: fixed hues for the known categories, hashed palette for new ones.
   const CAT_COLORS={'AI & LLM':'#a855f7','Social & Posting':'#0a72ff','Infra & Data':'#0ea5a5',
@@ -674,19 +850,22 @@ let htmlTemplate = #"""
   window.__searchResult=__searchResult;
   function renderNoteList(){
     const cont=document.getElementById('notelist'); if(!cont) return;
-    const rows=NOTES.map(function(n,idx){ return {n:n,idx:idx}; })
-      .filter(function(o){ return noteFilter==='All' || (o.n.category||'General')===noteFilter; })
-      .filter(function(o){ return noteMatches(o.n); })
-      .map(function(o){ const n=o.n; const col=catColor(n.category||'General');
-        const tags=(n.tags&&n.tags.length)?'<div class="tags">'+n.tags.slice(0,4).map(function(t){return '<span class="tag" style="color:'+col+';border-color:'+col+'40">'+escHtml(t)+'</span>';}).join('')+'</div>':'';
-        const pill='<div class="cat" style="color:'+col+';border-color:'+col+'66">'+escHtml(n.category||'General')+'</div>';
-        return '<div class="row" onclick="openNote('+o.idx+')"><div class="ic" style="color:'+col+'">'+(n.pinned?'📌':(n.name==='email'?'✉️':'🗄️'))+'</div>'
-          +'<div class="tx"><div class="tt">'+escHtml(n.title)+'</div><div class="pv">'+escHtml(n.preview!==undefined?n.preview:firstText(n.body))+'</div>'+tags+'</div>'
-          +((noteFilter==='All'&&!noteSearch)?pill:'')
-          +(n.mtime?'<div class="when">'+agoStr(n.mtime)+'</div>':'')
-          +'<div class="chev">›</div></div>';
+    selIdx=-1;
+    const list=NOTES.map(function(n,idx){ return {n:n,idx:idx}; })
+      .filter(function(o){ return noteFilter==='All' || catKey(o.n.category)===noteFilter; })
+      .filter(function(o){ return noteMatches(o.n); });
+    // Pinned first, then most recently changed.
+    list.sort(function(a,b){ return ((b.n.pinned?1:0)-(a.n.pinned?1:0)) || ((b.n.mtime||0)-(a.n.mtime||0)); });
+    const rows=list.slice(0,200).map(function(o){ const n=o.n; const col=catColor(n.category||'General');
+        const sn=(n.preview!==undefined?n.preview:firstText(n.body))||'';
+        return '<div class="nr" onclick="openNote('+o.idx+')" title="'+escHtml(n.category||'General')+'">'
+          +'<span class="d" style="background:'+col+'"></span>'
+          +'<div class="t">'+escHtml(n.title)+'</div>'
+          +'<div class="w"'+(n.pinned?' title="Pinned"':'')+'>'+(n.pinned?ICONS.pin:'')+(n.mtime?agoStr(n.mtime):'')+'</div>'
+          +'<div class="s">'+escHtml(sn)+'</div></div>';
       }).join('');
-    cont.innerHTML = rows || '<div class="empty">'+(noteSearch?'No notes match “'+escHtml(noteSearch)+'”.':'Nothing in “'+escHtml(noteFilter)+'”.')+'</div>';
+    const more=list.length>200?'<div class="nh">'+(list.length-200)+' more. Search to narrow down.</div>':'';
+    cont.innerHTML = rows ? rows+more : '<div class="empty">'+(noteSearch?'No notes match “'+escHtml(noteSearch)+'”.':(NOTES.length?'Nothing in this category yet.':'No notes yet. Press New note to write the first one.'))+'</div>';
   }
 
   function __clips(list){ CLIPS=list||[]; clipsLoaded=true; if(view==='clips') route(); }
@@ -745,6 +924,7 @@ let htmlTemplate = #"""
   }
 
   function route(){
+    if(view!=='home'){ const w=document.querySelector('.wrap'); if(w) w.classList.remove('home'); closeMenu(); }
     if(view==='runs'){
       bar().innerHTML='<button class="nav l" onclick="goHome()">‹ Notes</button>'
         +'<div class="mid">⚙️ Run logs</div><span class="spring"></span>';
@@ -753,38 +933,8 @@ let htmlTemplate = #"""
         +'<span class="spring"></span><button class="btn mut" onclick="send(\'quit\')">Quit</button>';
     }
     else if(view==='home'){
-      bar().innerHTML='<button class="nav l" title="Clipboard" onclick="showClips()">📋 Clipboard</button>'
-        +'<button class="nav l" title="Screen captures" onclick="showScreens()">🖼 Screen</button>'
-        +'<div class="mid">LogicPacks</div><span class="spring"></span>'
-        +'<button class="plus" title="Open full app (or double-click the bar)" onclick="send(\'open-app\')" style="font-size:15px;margin-right:2px">⤢</button>'
-        +'<button class="plus" title="New note" onclick="addNote()">+</button>';
-      appEl().className='';
-      if(!NOTES.length){ appEl().innerHTML='<div class="empty">No notes yet.<br>Tap + to add one.</div>'
-          +'<div class="chips ntop"><div class="chip runchip" onclick="showRuns()">⚙️ Run logs</div></div>'; }
-      else {
-        // category chips (built from the notes; "All" first, then categories in first-seen order)
-        const cats=['All'], counts={};
-        NOTES.forEach(function(n){ const c=(n.category||'General'); if(counts[c]===undefined){ counts[c]=0; cats.push(c); } counts[c]++; });
-        if(cats.indexOf(noteFilter)<0) noteFilter='All';
-        window.__cats=cats;
-        const chips=cats.map(function(c,i){
-          const cnt=(c==='All')?NOTES.length:counts[c];
-          const on=(noteFilter===c), isAll=(c==='All'), col=catColor(c);
-          let style='', dot='';
-          if(!isAll){ if(on){ style=' style="background:'+col+';border-color:'+col+';color:#fff"'; }
-                      else { style=' style="border-color:'+col+'66"'; dot='<span class="cdot" style="background:'+col+'"></span>'; } }
-          return '<div class="chip'+(on?' active':'')+'"'+style+' onclick="noteFilter=window.__cats['+i+'];noteSearch=\'\';route()">'
-            +dot+escHtml(c)+' <span class="cc">'+cnt+'</span></div>'; }).join('')
-          +'<div class="chip runchip" title="Automation run logs — kept apart from your notes" onclick="showRuns()">⚙️ Runs</div>';
-        appEl().innerHTML='<div class="chips ntop">'+chips+'</div>'
-          +'<input class="search" id="noteq" type="search" placeholder="Search notes — title, tag, text…" '
-          +'oninput="noteSearchInput(this.value)" value="'+escHtml(noteSearch)+'">'
-          +'<div class="list" id="notelist"></div>';
-        renderNoteList();
-        const q=document.getElementById('noteq'); if(noteSearch&&q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); }
-      }
-      foot().innerHTML='<button class="btn mut" onclick="send(\'reveal\')">Folder</button>'
-        +'<span class="spring"></span><button class="btn mut" onclick="send(\'quit\')">Quit</button>';
+      document.querySelector('.wrap').classList.add('home');
+      renderHome();
     }
     else if(view==='note'){
       const n=cur();

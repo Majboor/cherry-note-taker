@@ -5,7 +5,7 @@
 **Your LogicPacks spaces, packs, invites and keys in a native macOS app, plus Cherry's menu-bar notes
 and clipboard history.**
 
-![version](https://img.shields.io/badge/version-2.0.0-2563eb)
+![version](https://img.shields.io/badge/version-2.0.1-2563eb)
 ![platform](https://img.shields.io/badge/macOS-14%2B-lightgrey?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-5-f05138?logo=swift&logoColor=white)
 ![license](https://img.shields.io/badge/license-MIT-22c55e)
