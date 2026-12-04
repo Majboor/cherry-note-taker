@@ -1,4 +1,6 @@
 #!/bin/bash
+# The Dev app shows "DEV" in orange in the menu bar. Quit it when you are done testing:
+#   osascript -e 'tell application id "io.logicpacks.app.dev" to quit'
 # Fast local dev build: "LogicPacks Dev.app" (bundle id io.logicpacks.app.dev) in ~/Applications.
 # Runs next to a live Cherry/LogicPacks without touching it: no nasnote:// scheme, no clipboard or
 # screenshot watcher, no global hotkeys. Settings migrate from Cherry on first launch (copy only).

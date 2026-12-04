@@ -237,9 +237,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             b.target = self; b.action = #selector(toggle(_:))
             b.sendAction(on: [.leftMouseUp, .rightMouseUp])   // right-click → settings menu
             // googly eyes that follow the cursor; clicks pass through to the button
-            let eyes = GooglyEyesView(frame: NSRect(x: 0, y: 0, width: 30, height: 22))
-            eyes.autoresizingMask = [.width, .height]
-            b.addSubview(eyes)
+            if IS_DEV_BUILD {
+                // The Dev build must never look like the real app in the menu bar: plain "DEV" text, no eyes.
+                statusItem.length = NSStatusItem.variableLength
+                b.attributedTitle = NSAttributedString(string: "DEV", attributes: [
+                    .font: NSFont.monospacedSystemFont(ofSize: 10, weight: .bold), .foregroundColor: NSColor.systemOrange])
+            } else {
+                let eyes = GooglyEyesView(frame: NSRect(x: 0, y: 0, width: 30, height: 22))
+                eyes.autoresizingMask = [.width, .height]
+                b.addSubview(eyes)
+            }
         }
         try? FileManager.default.createDirectory(atPath: ASSETS_DIR, withIntermediateDirectories: true)
         let cfg = WKWebViewConfiguration()
