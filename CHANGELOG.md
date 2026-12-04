@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.0.4] - 2026-12-04
+### Fixed
+- The window could end up as a narrow strip with the sidebar clipped on the left ("icPacks", "ared with me") or
+  squeezed (labels cut, counts hidden, traffic lights over the content). A saved or outside-resized frame below the
+  minimum was accepted and the fixed-width panels were drawn clipped. The window is now always at least 1180x680
+  (restored frames are corrected, off-screen frames are pulled back, outside resizes are clamped), the hosting view
+  no longer drives the window size, and the sidebar is fixed at 228 pt with labels that never truncate.
+### Added
+- Expand all / Collapse all for the space rows in My spaces, Shared with me and Public: one button in the filter
+  field, Option+Command+Right / Left, and Option-click on a row's chevron toggles all. The state is remembered per
+  list, and filtering expands the matches.
+
 ## [2.0.3] - 2026-12-04
 ### Added
 - Skills section (needs lp 1.0.11+): skills written for you from your notes and preferences, proposed ones first

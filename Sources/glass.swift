@@ -452,6 +452,7 @@ final class NotesStore: ObservableObject {
 final class GlassWindowController: NSObject, NSWindowDelegate {
     static let shared = GlassWindowController()
     var window: NSWindow?
+    var testFrameApplied = false
     let store = NotesStore()
 
     func toggle() {
@@ -461,6 +462,13 @@ final class GlassWindowController: NSObject, NSWindowDelegate {
     func show() {
         store.reload()
         if window == nil { build() }
+        sanitizeFrame()
+        if IS_DEV_BUILD, let t = ProcessInfo.processInfo.environment["LOGICPACKS_TEST_FRAME"], !testFrameApplied {
+            // dev-only: emulate an outside resize/restore, e.g. "200,300,230,700" (x,y,w,h)
+            testFrameApplied = true
+            let v = t.split(separator: ",").compactMap { Double($0) }
+            if v.count == 4 { window?.setFrame(NSRect(x: v[0], y: v[1], width: v[2], height: v[3]), display: true) }
+        }
         if QUIET_TEST_RUN {
             window?.orderFrontRegardless()   // UI tests on a Mac in use: show, but never take the keyboard
         } else {
@@ -494,17 +502,50 @@ final class GlassWindowController: NSObject, NSWindowDelegate {
         // Must stay false: window-background dragging would otherwise hijack the
         // note drag-and-drop gesture. The window is still movable by its top strip.
         w.isMovableByWindowBackground = false
-        w.minSize = NSSize(width: 1180, height: 680)
+        w.minSize = Self.minWindowSize
+        w.contentMinSize = Self.minWindowSize
         w.isReleasedWhenClosed = false
         // Ride along on whatever Space is active (incl. over another app's
         // full-screen window) instead of spawning its own Space. Also stops the
         // green button from taking over the screen and glitching the popover.
         w.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        // The SwiftUI root has fixed-width panels. With the default sizing options the hosting view also
+        // pushes its own idea of a size at the window; the window alone decides its size, and we keep it >= minimum.
+        host.sizingOptions = []
         w.contentView = host
         w.delegate = self
         w.center()
         w.setFrameAutosaveName("LogicPacksWindow")
         window = w
+        sanitizeFrame()   // a restored/autosaved frame below the minimum (or off screen) is corrected here
+    }
+
+    static let minWindowSize = NSSize(width: 1180, height: 680)
+
+    /// Never let the window be narrower than the layout needs (the panels would be clipped on both sides)
+    /// and keep it on a screen. Keeps the top-left corner where it is.
+    func sanitizeFrame() {
+        guard let w = window else { return }
+        var f = w.frame
+        let m = Self.minWindowSize
+        guard f.width < m.width || f.height < m.height || !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(f) }) else { return }
+        let top = f.maxY
+        f.size.width = max(f.width, m.width); f.size.height = max(f.height, m.height)
+        f.origin.y = top - f.height
+        if let scr = NSScreen.screens.first(where: { $0.visibleFrame.intersects(f) }) ?? NSScreen.main {
+            f = w.constrainFrameRect(f, to: scr)
+            f.size.width = max(f.width, min(m.width, scr.visibleFrame.width))
+        }
+        w.setFrame(f, display: true)
+    }
+
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        NSSize(width: max(frameSize.width, Self.minWindowSize.width), height: max(frameSize.height, Self.minWindowSize.height))
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        // Resizes that bypass windowWillResize (setFrame from outside) still end up at >= minimum.
+        if let w = window, w.frame.width < Self.minWindowSize.width || w.frame.height < Self.minWindowSize.height { sanitizeFrame() }
     }
 
     // Red-X / ⌘W → hide the window back into the menu-bar ribbon instead of

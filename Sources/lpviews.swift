@@ -77,7 +77,7 @@ struct AppRootView: View {
         ZStack(alignment: .bottom) {
             Color.clear
             HStack(spacing: 14) {
-                Rail().frame(width: 228)
+                Rail().frame(width: 228).fixedSize(horizontal: true, vertical: false).layoutPriority(2)
                 content
             }
             .padding(16).padding(.top, 12)
@@ -222,8 +222,8 @@ struct Rail: View {
         return Button { lp.section = s } label: {
             HStack(spacing: 10) {
                 Image(systemName: s.icon).font(.system(size: 12.5, weight: .semibold)).frame(width: 18)
-                Text(s.title).font(.system(size: 13, weight: .semibold))
-                Spacer()
+                Text(s.title).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 6)
                 if badge {
                     Text("\(count)").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.black)
                         .padding(.horizontal, 6).frame(height: 17).background(Capsule().fill(.orange))
@@ -248,8 +248,25 @@ struct SpacesBrowser: View {
     @EnvironmentObject var lp: LPStore
     let spaces: [LPSpace]
     let mode: BrowseMode
-    @State private var collapsed: Set<String> = []
+    // Expand/collapse state is remembered per list: every row follows `defaultOpen`, except the ids in `flipped`.
+    @State private var defaultOpen = true
+    @State private var flipped: Set<String> = []
+    @State private var loadedState = false
     @State private var filter = ""
+
+    var stateKey: String { "lpRows." + String(describing: mode) }
+    var filtering: Bool { !filter.trimmingCharacters(in: .whitespaces).isEmpty }
+    func isOpen(_ id: String) -> Bool { filtering || (defaultOpen != flipped.contains(id)) }
+    func saveState() {
+        UserDefaults.standard.set(["defaultOpen": defaultOpen, "flipped": Array(flipped)], forKey: stateKey)
+    }
+    func setAll(_ open: Bool) { defaultOpen = open; flipped = []; saveState() }
+    func toggle(_ id: String, all: Bool) {
+        if all { setAll(!isOpen(id)); return }
+        if flipped.contains(id) { flipped.remove(id) } else { flipped.insert(id) }
+        saveState()
+    }
+    var anyOpen: Bool { defaultOpen ? true : !flipped.isEmpty }
 
     var grouped: [(String, [LPSpace])] {
         let f = filter.trimmingCharacters(in: .whitespaces).lowercased()
@@ -273,6 +290,19 @@ struct SpacesBrowser: View {
                     }
                     .padding(.horizontal, 11).frame(height: 30)
                     .background(Capsule().fill(.white.opacity(0.06)))
+                    .overlay(alignment: .trailing) {
+                        Button { setAll(!anyOpen) } label: {
+                            Image(systemName: anyOpen ? "rectangle.compress.vertical" : "rectangle.expand.vertical")
+                                .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
+                                .frame(width: 30, height: 30).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).disabled(filtering)
+                        .help(anyOpen ? "Collapse all  (\u{2325}\u{2318}\u{2190})" : "Expand all  (\u{2325}\u{2318}\u{2192})")
+                    }
+                    .background {
+                        Button("") { setAll(true) }.keyboardShortcut(.rightArrow, modifiers: [.option, .command]).opacity(0).frame(width: 0, height: 0)
+                        Button("") { setAll(false) }.keyboardShortcut(.leftArrow, modifiers: [.option, .command]).opacity(0).frame(width: 0, height: 0)
+                    }
                     ScrollViewReader { proxy in
                         ScrollView(showsIndicators: false) {
                             LazyVStack(alignment: .leading, spacing: 2, pinnedViews: []) {
@@ -284,7 +314,14 @@ struct SpacesBrowser: View {
                                 }
                             }
                         }
-                        .onAppear { if let s = lp.selectedSpace { DispatchQueue.main.async { proxy.scrollTo(s, anchor: .top) } } }
+                        .onAppear {
+                            if !loadedState, let d = UserDefaults.standard.dictionary(forKey: stateKey) {
+                                defaultOpen = d["defaultOpen"] as? Bool ?? true
+                                flipped = Set(d["flipped"] as? [String] ?? [])
+                            }
+                            loadedState = true
+                            if let s = lp.selectedSpace { DispatchQueue.main.async { proxy.scrollTo(s, anchor: .top) } }
+                        }
                         .onChange(of: lp.selectedSpace) { _, s in if let s { withAnimation { proxy.scrollTo(s, anchor: .top) } } }
                     }
                 }.padding(14)
@@ -341,12 +378,14 @@ struct SpacesBrowser: View {
     func spaceRow(_ s: LPSpace) -> some View {
         let packs = lp.packs(in: s.id)
         let names = packs.isEmpty ? s.registryPacks : packs.map { $0.name }
-        let open = !collapsed.contains(s.id)
+        let open = isOpen(s.id)
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 8) {
                 Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .bold))
                     .foregroundStyle(.white.opacity(0.5)).frame(width: 12)
-                    .onTapGesture { if open { collapsed.insert(s.id) } else { collapsed.remove(s.id) } }
+                    .frame(height: 24).contentShape(Rectangle())
+                    .onTapGesture { toggle(s.id, all: NSEvent.modifierFlags.contains(.option)) }
+                    .help("Click to toggle, Option-click to toggle all")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(s.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
                     HStack(spacing: 5) {
