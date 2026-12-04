@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.0.3] - 2026-12-04
+### Added
+- Skills section (needs lp 1.0.11+): skills written for you from your notes and preferences, proposed ones first
+  (with a badge), confirmed ones with the agents they're installed in. Each opens as an editable SKILL.md with
+  Confirm (saves your edits too), Save, Delete and Reveal. "Sync to my agents" installs confirmed skills into
+  Claude Code, Codex, OpenCode, Cursor and Gemini and shows what it did. Suggestions from new preferences have a
+  Draft button. The built-in logicpacks skill can be switched off and on.
+- "Make a skill from this note" (wand icon) on every note in your notes: drafts a proposed skill (code blocks
+  become scripts/) and opens it for review.
+- "Export as Super Skill" on every pack: writes the pack as a standard Agent Skill (SKILL.md + scripts/run.sh).
+- Preferences now shows with lp 1.0.11 (`logicpacks me`).
+- `logicpacks://skills[/<name>]`.
+### Changed
+- Authorship: the app runs lp directly with LP_AS_USER=1; lp checks the app's signature and records your
+  notes, comments, preferences and skills as you and lets you confirm and delete. The pseudo-terminal workaround
+  from 2.0.2 is gone.
+
 ## [2.0.2] - 2026-12-04
 ### Added
 - Ledgers (needs lp 1.0.7+). The Notes column header is now a ledger switcher: My notes (your local notes

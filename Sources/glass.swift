@@ -461,8 +461,12 @@ final class GlassWindowController: NSObject, NSWindowDelegate {
     func show() {
         store.reload()
         if window == nil { build() }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        if QUIET_TEST_RUN {
+            window?.orderFrontRegardless()   // UI tests on a Mac in use: show, but never take the keyboard
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            window?.makeKeyAndOrderFront(nil)
+        }
         let lp = LPStore.shared
         if lp.lastRefresh == nil || Date().timeIntervalSince(lp.lastRefresh!) > 20 { lp.refresh() }
     }
@@ -1124,6 +1128,13 @@ struct EditorHeader: View {
                         .foregroundStyle(store.editPinned ? .yellow : .white.opacity(0.8))
                         .frame(width: 30, height: 28).lg(Capsule(), tint: .black.opacity(0.1))
                 }.buttonStyle(.plain).help("Pin")
+
+                if SkillStore.shared.available && !store.isNew, let name = store.selectedName {
+                    Button { SkillStore.shared.draft(note: name) } label: {
+                        Image(systemName: "wand.and.stars").foregroundStyle(.white.opacity(0.8))
+                            .frame(width: 30, height: 28).lg(Capsule(), tint: .black.opacity(0.1))
+                    }.buttonStyle(.plain).help("Make a skill from this note (you review it before agents get it)")
+                }
 
                 Button { store.revealInFinder() } label: {
                     Image(systemName: "folder").foregroundStyle(.white.opacity(0.8))

@@ -92,7 +92,7 @@ struct AppRootView: View {
         .frame(minWidth: 1180, minHeight: 680)
         .preferredColorScheme(.dark)
         .tint(.white)
-        .onAppear { lp.refresh(); ls.refresh() }
+        .onAppear { lp.refresh(); ls.refresh(); SkillStore.shared.refresh() }
     }
 
     @ViewBuilder var content: some View {
@@ -106,6 +106,7 @@ struct AppRootView: View {
             } else {
                 LedgerNotesSection()
             }
+        case .skills: SkillsView()
         case .inbox: InboxView()
         case .preferences: PreferencesView()
         case .mySpaces: SpacesBrowser(spaces: lp.mySpaces, mode: .mine)
@@ -131,6 +132,7 @@ struct Rail: View {
     @EnvironmentObject var lp: LPStore
     @EnvironmentObject var notes: NotesStore
     @ObservedObject var ls = LedgerStore.shared
+    @ObservedObject var ss = SkillStore.shared
     @State private var showDoctor = false
     @State private var showSettings = false
 
@@ -166,6 +168,7 @@ struct Rail: View {
                 row(.keys, count: lp.keys.count)
                 Divider().overlay(.white.opacity(0.1)).padding(.vertical, 6)
                 row(.notes, count: ls.isMain ? notes.notes.count : ls.notes.count)
+                if ss.available { row(.skills, count: ss.badge > 0 ? ss.badge : ss.skills.count, badge: ss.badge > 0) }
                 row(.inbox, count: ls.inboxCount, badge: ls.inboxCount > 0)
                 if ls.prefsAvailable {
                     row(.preferences, count: ls.prefs.filter { $0.status != "confirmed" }.count,
@@ -190,7 +193,7 @@ struct Rail: View {
                     Text("registry offline, local spaces only").font(.system(size: 10)).foregroundStyle(.orange.opacity(0.8))
                 }
                 HStack(spacing: 6) {
-                    iconButton("arrow.clockwise", "Refresh") { lp.refresh(); ls.refresh() }
+                    iconButton("arrow.clockwise", "Refresh") { lp.refresh(); ls.refresh(); ss.refresh() }
                     iconButton("stethoscope", "lp doctor") { showDoctor = true }
                     iconButton("gearshape", "Settings") { showSettings = true }
                     Spacer()
@@ -531,6 +534,8 @@ struct PackDetailView: View {
             GlassButton(title: "Edit", icon: "pencil") { edit() }
             GlassButton(title: "Push", icon: "arrow.up.circle", busy: lp.busy.contains("Push \(pack.name)")) { confirmPush = true }
             GlassButton(title: "Share", icon: "person.badge.plus") { shareOpen = true }
+            GlassButton(title: "Export as Super Skill", icon: "wand.and.stars", busy: lp.busy.contains("Super Skill \(pack.name)")) { exportSuperSkill() }
+                .help("Write this pack as a standard Agent Skill (SKILL.md + scripts/run.sh) for Claude Code, Codex, Cursor, OpenCode")
             Menu {
                 Button("OpenCode") { openAgent("opencode") }
                 Button("Claude Code") { openAgent("claude") }
@@ -690,6 +695,21 @@ struct PackDetailView: View {
         if size > 400_000 { fileText = "(\(size / 1024) KB, too big to preview)"; return }
         if let data = FileManager.default.contents(atPath: p) {
             if let s = String(data: data, encoding: .utf8) { fileText = s } else { fileText = "(binary file, \(size / 1024) KB)" }
+        }
+    }
+
+    func exportSuperSkill() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
+        panel.prompt = "Export here"; panel.message = "Folder for the \(pack.name) Super Skill (e.g. ~/.claude/skills)"
+        panel.directoryURL = URL(fileURLWithPath: NSHomeDirectory() + "/.claude/skills")
+        guard panel.runModal() == .OK, let dir = panel.url?.path else { return }
+        lp.run("Super Skill \(pack.name)", ["superskill", "export", pack.id, "--to", dir, "--json"], refreshAfter: false) { r in
+            if r.ok, let j = r.json as? [String: Any] {
+                let p = str(j["path"])
+                lp.flash("Super Skill written: " + (p as NSString).abbreviatingWithTildeInPath)
+                if !p.isEmpty { NSWorkspace.shared.selectFile(p + "/SKILL.md", inFileViewerRootedAtPath: p) }
+            } else { lp.flash("Export failed: \(r.message)") }
         }
     }
 

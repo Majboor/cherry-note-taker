@@ -224,6 +224,7 @@ final class LedgerStore: ObservableObject {
         }
         refreshInbox()
         refreshPrefs()
+        SkillStore.shared.refresh()
     }
 
     func refreshInbox() {
@@ -324,7 +325,7 @@ final class LedgerStore: ObservableObject {
         }
     }
 
-    // MARK: actions (as the person: lp runs under a pty so the author is @handle, not an agent)
+    // MARK: actions (as the person: LP_AS_USER=1 from the signed app, so lp records @handle, not an agent)
 
     func addComment(ledger: String, note: String, kind: String, body: String, done: @escaping (Bool) -> Void) {
         let b = body.trimmingCharacters(in: .whitespacesAndNewlines)

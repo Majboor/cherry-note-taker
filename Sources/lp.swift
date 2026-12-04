@@ -6,6 +6,8 @@ import Cocoa
 // outcome/results.json, outcome/reviews/) is display only.
 
 let IS_DEV_BUILD: Bool = (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev")
+/// Dev builds started with LOGICPACKS_QUIET_TEST=1 never activate or take key focus (screenshots while someone types).
+let QUIET_TEST_RUN: Bool = IS_DEV_BUILD && ProcessInfo.processInfo.environment["LOGICPACKS_QUIET_TEST"] == "1"
 let APP_NAME: String = IS_DEV_BUILD ? "LogicPacks Dev" : "LogicPacks"
 let APP_VERSION: String = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "dev"
 
@@ -100,7 +102,9 @@ struct LPRun {
     }
     /// The one line worth showing a person when something failed.
     var message: String {
-        let e = err.trimmingCharacters(in: .whitespacesAndNewlines)
+        // lp's note about LP_AS_USER (Dev builds aren't the signed app) is noise next to the real error
+        let e = err.split(separator: "\n").filter { !$0.hasPrefix("note: LP_AS_USER") }.joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let o = out.trimmingCharacters(in: .whitespacesAndNewlines)
         let pick = !e.isEmpty ? e : o
         return pick.split(separator: "\n").suffix(3).joined(separator: "\n")
@@ -111,26 +115,19 @@ enum LP {
     static let queue = DispatchQueue(label: "io.logicpacks.lp", qos: .userInitiated, attributes: .concurrent)
 
     /// Run `lp <args>` synchronously (call off the main thread).
-    /// `human`: the person clicked this in the app, so lp should record them (@handle), not an agent.
-    /// lp tells people from agents by the terminal, so the command runs under a pseudo-terminal
-    /// (/usr/bin/script). Only for commands that never prompt (bodies are always passed as flags).
+    /// `human`: the person clicked this in the app. lp is spawned directly (no shell, the app is its parent) with
+    /// LP_AS_USER=1; lp then checks the parent's code signature (io.logicpacks.app, team 7GY3J6PBQF) and records the
+    /// action as @handle and allows confirm / rm / share. Dev builds fail that check, so lp records them as an agent.
     static func runSync(_ args: [String], timeout: Double = 60, stdin: String? = nil, human: Bool = false) -> LPRun {
         guard let c = LPLocator.locate() else {
             return LPRun(status: 127, out: "", err: "lp is not installed. Install it: curl -fsSL https://logicpacks.io/lp.sh | sh")
         }
         let p = Process()
-        if human && FileManager.default.isExecutableFile(atPath: "/usr/bin/script") {
-            p.executableURL = URL(fileURLWithPath: "/usr/bin/script")
-            p.arguments = ["-q", "/dev/null", c.exe] + c.prefix + args
-            var env = c.env
-            env["LP_NO_NOTICES"] = "1"; env["LP_NO_UPDATE_CHECK"] = "1"; env["EDITOR"] = "/usr/bin/true"
-            p.environment = env
-        } else {
-            p.executableURL = URL(fileURLWithPath: c.exe)
-            p.arguments = c.prefix + args
-            p.environment = c.env
-        }
-        p.currentDirectoryURL = URL(fileURLWithPath: NSHomeDirectory())
+        p.executableURL = URL(fileURLWithPath: c.exe)
+        p.arguments = c.prefix + args
+        var env = c.env
+        if human { env["LP_AS_USER"] = "1"; env["EDITOR"] = "/usr/bin/true" } else { env["LP_AS_USER"] = nil }
+        p.environment = env
         let o = Pipe(), e = Pipe(), i = Pipe()
         p.standardOutput = o; p.standardError = e; p.standardInput = i
         var outData = Data(), errData = Data()
@@ -147,14 +144,7 @@ enum LP {
         p.waitUntilExit()
         killer.cancel()
         g.wait()
-        var out = String(decoding: outData, as: UTF8.self)
-        if human {   // a pty echoes ^D and uses CRLF; stderr arrives on the same stream
-            out = out.replacingOccurrences(of: "^D\u{8}\u{8}", with: "").replacingOccurrences(of: "\r", with: "")
-            let lines = out.split(separator: "\n", omittingEmptySubsequences: false)
-            let isNotice: (Substring) -> Bool = { $0.hasPrefix("lp: ") || $0.hasPrefix("logicpacks: ") }
-            if p.terminationStatus == 0 { out = lines.filter { !isNotice($0) }.joined(separator: "\n") }
-            else { return LPRun(status: p.terminationStatus, out: "", err: out) }
-        }
+        let out = String(decoding: outData, as: UTF8.self)
         return LPRun(status: p.terminationStatus, out: out, err: String(decoding: errData, as: UTF8.self))
     }
 
@@ -234,7 +224,7 @@ struct LPDoctorLine: Identifiable, Hashable {
 }
 
 enum LPSection: String, CaseIterable, Identifiable {
-    case mySpaces, shared, publicSpaces, invites, keys, notes, inbox, preferences, search
+    case mySpaces, shared, publicSpaces, invites, keys, notes, skills, inbox, preferences, search
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -244,6 +234,7 @@ enum LPSection: String, CaseIterable, Identifiable {
         case .invites: return "Invites"
         case .keys: return "Keys"
         case .notes: return "Notes"
+        case .skills: return "Skills"
         case .inbox: return "Inbox"
         case .preferences: return "Preferences"
         case .search: return "Search"
@@ -257,6 +248,7 @@ enum LPSection: String, CaseIterable, Identifiable {
         case .invites: return "envelope"
         case .keys: return "key"
         case .notes: return "note.text"
+        case .skills: return "wand.and.stars"
         case .inbox: return "tray"
         case .preferences: return "person.text.rectangle"
         case .search: return "magnifyingglass"

@@ -519,6 +519,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 }
                 g.show(section: .invites)
             case "keys": g.show(section: .keys)
+            case "skills":
+                // logicpacks://skills[/<name>]; dev builds (UI tests): ?confirm=<n> ?rm=<n> ?draft=<note> ?sync=1
+                let q = Dictionary((url.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+                let ss = SkillStore.shared
+                g.show(section: .skills)
+                if parts.count >= 2 { ss.open(parts[1]) }
+                if IS_DEV_BUILD {
+                    if let n = q["confirm"] { ss.confirm(n) }
+                    if let n = q["rm"] { ss.delete(n) }
+                    if let n = q["draft"] { ss.draft(note: n) }
+                    if q["sync"] != nil { ss.sync() }
+                }
             case "inbox":
                 // dev builds only (UI tests): ?accept=<id> / ?reject=<id> / ?read=1 press those buttons
                 let q = Dictionary((url.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
